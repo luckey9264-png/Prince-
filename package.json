@@ -3,11 +3,12 @@
   "engines": {
     "node": ">=18"
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "main": "server.js",
   "name": "postsab",
   "scripts": {
     "start": "node server.js"
   },
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "author": "Prince (Nivzora)"
 }

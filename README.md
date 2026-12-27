@@ -144,6 +144,21 @@ data/jobs.json     — scheduled videos ki list (GitHub par nahi jati)
 .env.example       — keys ke naam (asli keys .env me)
 ```
 
+## Malikana Haq (Ownership) 👑
+
+**PostSab ka malik sirf Prince (Nivzora) hai.**
+
+- **Code ka copyright** Prince ke paas hai — LICENSE file dekho. Bina Prince ki likhit permission ke code copy karna, badalna, bechna ya apni website me use karna mana hai. Ye open-source nahi hai.
+- **GitHub repo ka malik** Prince hai (account: `luckey9264-png`, repo: `Prince-`).
+- **Render (hosting) account** Prince ka hai — website wahi se live hoti hai.
+- **Domain** jab liya jayega, woh bhi Prince ke naam par hoga.
+- **Website ka super-admin** Prince hai — use koi admin se nahi hata sakta.
+
+Dhyaan do:
+
+- Kisi ko website par **admin banana malikana haq nahi deta**. Admin sirf dekh-bhaal karta hai, aur Prince use kabhi bhi admin se hata sakta hai.
+- **GitHub aur Render ka password kisi ko mat do** — jiske paas ye password hai, wahi asal me system ka malik ban sakta hai. Admin banana hai to website ke admin page se banao, password dekar nahi.
+
 ## Roadmap
 
 - [x] Page + upload system (pehla version)
