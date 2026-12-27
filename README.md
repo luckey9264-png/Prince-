@@ -17,6 +17,19 @@ Website ab multi-user hai — Prince ke alawa aur log bhi yahin se apna video sc
 
 Hosting par `SESSION_SECRET` env var zaroor set karo (lambi random value), warna har restart par sabko dobara login karna padega.
 
+### Flow: pehle website account, phir har platform alag se 🔗
+
+Prince ka bola hua flow bilkul aisa hi hai:
+
+1. **Website par apna account banao** — homepage se "Free me shuru karo", naam/email/password dalo, login karo.
+2. **YouTube alag se jodo** — dashboard ke "Mere Platform" me YouTube card ka apna **"YouTube connect karo"** button hai.
+3. **Instagram alag se jodo** — Instagram card ka apna alag Connect button.
+4. **Facebook alag se jodo** — Facebook card ka apna alag Connect button. (Threads ka bhi alag card/button hai.)
+5. Har card par status dikhta hai — **Connected nahi hai / Connected** — aur connect hone par us platform ka **account naam** bhi card par dikhega.
+6. **Phir ek jagah se schedule karo** — video, title, description, keywords, hashtags daalo, platform tick karo, date/time set karo.
+
+Har user ke connections uske apne account ke saath alag store hote hain — ek user ka YouTube dusre user ko nahi dikhta. Asli OAuth connect (developer app setup) abhi baaki hai, isliye abhi Connect button par "connect setup baaki hai — jald aa raha hai" status aata hai; structure bilkul ready hai.
+
 ## Kaise chalaye
 
 Computer par Node.js (v18 ya upar) hona chahiye. Phir:

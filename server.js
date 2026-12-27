@@ -73,7 +73,7 @@ const PLATFORM_KEYS = ["instagram", "youtube", "facebook", "threads"];
 function defaultPlatforms() {
   // Har user ka apna connection status. Asli OAuth abhi baaki hai, isliye
   // status "not_connected" hai — connect setup aane par yahi update hoga.
-  return Object.fromEntries(PLATFORM_KEYS.map((k) => [k, { status: "not_connected" }]));
+  return Object.fromEntries(PLATFORM_KEYS.map((k) => [k, { status: "not_connected", accountName: null }]));
 }
 function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, platforms: user.platforms };
@@ -316,7 +316,7 @@ const server = http.createServer(async (req, res) => {
       const users = loadUsers();
       const mine = users.find((u) => u.id === user.id);
       mine.platforms = mine.platforms || defaultPlatforms();
-      mine.platforms[key] = { status: "setup_baaki", updatedAt: new Date().toISOString() };
+      mine.platforms[key] = { status: "setup_baaki", accountName: null, updatedAt: new Date().toISOString() };
       saveUsers(users);
       return sendJson(res, 200, {
         ok: true, platform: key, status: "setup_baaki",

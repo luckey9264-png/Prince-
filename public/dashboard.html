@@ -34,7 +34,7 @@
   <div class="row" id="userBox">Load ho raha hai...</div>
 
   <h2>🔗 Mere Platform</h2>
-  <p class="note">Har user apna platform account khud connect karega. Connect setup abhi baaki hai — jald aa raha hai.</p>
+  <p class="note">Har platform <b>alag se</b> jodo — pehle YouTube, phir Instagram, phir Facebook, phir Threads. Connect setup abhi baaki hai — jald aa raha hai.</p>
   <div id="platforms"><div class="row">Load ho raha hai...</div></div>
   <form id="form" aria-label="Video post ya schedule karne ka form">
     <label>Video choose karo</label>
@@ -92,23 +92,36 @@ async function loadMe() {
   });
   loadPlatforms();
 }
-const platformNames = {
-  instagram: "Instagram Reels", youtube: "YouTube Shorts",
-  facebook: "Facebook Reels", threads: "Threads",
-};
+// Har platform ka apna ALAG card: naam/logo, status, account naam ki jagah,
+// aur apna alag Connect button. Prince ka flow: website account pehle,
+// phir YouTube alag se, Instagram alag se, Facebook alag se, Threads alag se.
+const platformCards = [
+  { key: "youtube", logo: "▶️", name: "YouTube", sub: "YouTube Shorts" },
+  { key: "instagram", logo: "📸", name: "Instagram", sub: "Instagram Reels" },
+  { key: "facebook", logo: "👍", name: "Facebook", sub: "Facebook Reels" },
+  { key: "threads", logo: "🧵", name: "Threads", sub: "Threads video post" },
+];
 async function loadPlatforms() {
   const box = document.getElementById("platforms");
   try {
     const res = await fetch("/api/platforms");
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "Load nahi hua");
-    box.innerHTML = Object.keys(platformNames).map((key) => {
-      const st = (data.platforms[key] || {}).status || "not_connected";
-      const label = st === "connected" ? "✅ Connected"
-        : st === "setup_baaki" ? "⏳ Connect setup baaki hai — jald aa raha hai"
-        : "⚠️ Connect nahi hai";
-      return `<div class="row"><b>${esc(platformNames[key])}</b><br>${esc(label)}<br>` +
-        `<button class="small" data-connect="${esc(key)}">Connect karo</button></div>`;
+    box.innerHTML = platformCards.map((p) => {
+      const conn = data.platforms[p.key] || { status: "not_connected", accountName: null };
+      const connected = conn.status === "connected";
+      const label = connected ? "✅ Connected"
+        : conn.status === "setup_baaki" ? "⏳ Connect setup baaki hai — jald aa raha hai"
+        : "⚠️ Connected nahi hai";
+      const account = connected && conn.accountName
+        ? `<br>Account: <b>${esc(conn.accountName)}</b>` : "";
+      const btnText = connected ? "Dobara connect karo" : `${p.name} connect karo`;
+      return `<div class="row platform-card">
+        <div style="font-size:20px">${p.logo} <b>${esc(p.name)}</b></div>
+        <div class="note">${esc(p.sub)}</div>
+        <div style="margin-top:6px">${esc(label)}${account}</div>
+        <button class="small" data-connect="${esc(p.key)}">${esc(btnText)}</button>
+      </div>`;
     }).join("");
     box.querySelectorAll("[data-connect]").forEach((b) =>
       b.addEventListener("click", async () => {
