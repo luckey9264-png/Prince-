@@ -12,6 +12,11 @@ const PORT = process.env.PORT || 3000;
 const UPLOADS = path.join(__dirname, "uploads");
 const DATA = path.join(__dirname, "data");
 const JOBS_FILE = path.join(DATA, "jobs.json");
+const USERS_FILE = path.join(DATA, "users.json");
+const SESSIONS_FILE = path.join(DATA, "sessions.json");
+// Session cookie sign karne ke liye. Hosting par SESSION_SECRET env var set karo;
+// na ho to har restart par naya secret banega aur sabko dobara login karna padega.
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 fs.mkdirSync(UPLOADS, { recursive: true });
 fs.mkdirSync(DATA, { recursive: true });
 
@@ -31,6 +36,106 @@ function loadJobs() {
 }
 function saveJobs(jobs) {
   fs.writeFileSync(JOBS_FILE, JSON.stringify(jobs, null, 2));
+}
+
+// ---------- Multi-user: accounts + sessions (data/users.json, data/sessions.json) ----------
+// Har user apna account banata hai, apna dashboard dekhta hai, aur apna platform
+// account khud connect karega. Password kabhi plain store nahi hota —
+// Node crypto scrypt se hash hota hai.
+function loadJson(file, fallback) {
+  try {
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    return data ?? fallback;
+  } catch (e) { return fallback; }
+}
+function saveJson(file, data) {
+  fs.writeFileSync(file, JSON.stringify(data, null, 2));
+}
+const loadUsers = () => { const u = loadJson(USERS_FILE, []); return Array.isArray(u) ? u : []; };
+const saveUsers = (users) => saveJson(USERS_FILE, users);
+const loadSessions = () => { const s = loadJson(SESSIONS_FILE, []); return Array.isArray(s) ? s : []; };
+const saveSessions = (sessions) => saveJson(SESSIONS_FILE, sessions);
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return salt + ":" + hash;
+}
+function verifyPassword(password, stored) {
+  const [salt, hash] = String(stored || "").split(":");
+  if (!salt || !hash) return false;
+  const candidate = crypto.scryptSync(password, salt, 64);
+  const expected = Buffer.from(hash, "hex");
+  return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);
+}
+
+const PLATFORM_KEYS = ["instagram", "youtube", "facebook", "threads"];
+function defaultPlatforms() {
+  // Har user ka apna connection status. Asli OAuth abhi baaki hai, isliye
+  // status "not_connected" hai — connect setup aane par yahi update hoga.
+  return Object.fromEntries(PLATFORM_KEYS.map((k) => [k, { status: "not_connected" }]));
+}
+function publicUser(user) {
+  return { id: user.id, name: user.name, email: user.email, platforms: user.platforms };
+}
+
+// Session cookie: random token + HMAC signature. Server par sirf token ka
+// hash store hota hai, asli token sirf user ke browser cookie me rehta hai.
+function signToken(token) {
+  return crypto.createHmac("sha256", SESSION_SECRET).update(token).digest("hex");
+}
+function tokenHash(token) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+function createSession(res, userId) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const sessions = loadSessions().filter((s) => s.expiresAt > Date.now());
+  sessions.push({ tokenHash: tokenHash(token), userId, expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000 });
+  saveSessions(sessions);
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.setHeader("Set-Cookie",
+    `onepost_session=${token}.${signToken(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 60 * 60}${secure}`);
+}
+function clearSession(req, res) {
+  const token = sessionToken(req);
+  if (token) saveSessions(loadSessions().filter((s) => s.tokenHash !== tokenHash(token)));
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.setHeader("Set-Cookie", `onepost_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secure}`);
+}
+function sessionToken(req) {
+  const cookie = req.headers.cookie || "";
+  const match = cookie.match(/(?:^|;\s*)onepost_session=([^;]+)/);
+  if (!match) return null;
+  const [token, signature] = decodeURIComponent(match[1]).split(".");
+  if (!token || !signature) return null;
+  const expected = Buffer.from(signToken(token));
+  const given = Buffer.from(signature);
+  if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return null;
+  return token;
+}
+function currentUser(req) {
+  const token = sessionToken(req);
+  if (!token) return null;
+  const session = loadSessions().find((s) => s.tokenHash === tokenHash(token) && s.expiresAt > Date.now());
+  if (!session) return null;
+  return loadUsers().find((u) => u.id === session.userId) || null;
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > 1024 * 1024) { reject(new Error("Data bahut bada hai")); req.destroy(); }
+      else chunks.push(c);
+    });
+    req.on("end", () => {
+      try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {}); }
+      catch (e) { reject(new Error("Sahi data nahi aaya")); }
+    });
+    req.on("error", reject);
+  });
 }
 
 // Prince India (IST, UTC+5:30) me hai. Page se aaya date/time IST samajh kar
@@ -128,10 +233,96 @@ function sendJson(res, code, obj) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
 
-  if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
-    const html = fs.readFileSync(path.join(__dirname, "public", "index.html"));
+  // Public homepage (Google ke liye) + signup/login/dashboard pages.
+  // Dashboard ka page khul sakta hai, lekin uska data API login ke bina nahi
+  // milta — page khud bina login wale ko login page par bhej deta hai.
+  const pages = {
+    "/": "index.html", "/index.html": "index.html",
+    "/signup": "signup.html", "/login": "login.html", "/dashboard": "dashboard.html",
+  };
+  if (req.method === "GET" && pages[url.pathname]) {
+    const html = fs.readFileSync(path.join(__dirname, "public", pages[url.pathname]));
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     return res.end(html);
+  }
+
+  // ---------- Auth API ----------
+  if (req.method === "POST" && url.pathname === "/api/signup") {
+    try {
+      const body = await readJsonBody(req);
+      const name = String(body.name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      if (!name) throw new Error("Apna naam dalo");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Sahi email dalo");
+      if (password.length < 6) throw new Error("Password kam se kam 6 character ka rakho");
+      const users = loadUsers();
+      if (users.some((u) => u.email === email)) {
+        return sendJson(res, 409, { ok: false, error: "Is email se account pehle se hai, login karo" });
+      }
+      const user = {
+        id: crypto.randomUUID(), name, email,
+        passwordHash: hashPassword(password),
+        platforms: defaultPlatforms(),
+        createdAt: new Date().toISOString(),
+      };
+      users.push(user);
+      saveUsers(users);
+      createSession(res, user.id);
+      return sendJson(res, 200, { ok: true, user: publicUser(user) });
+    } catch (e) { return sendJson(res, 400, { ok: false, error: String(e.message || e) }); }
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/login") {
+    try {
+      const body = await readJsonBody(req);
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const user = loadUsers().find((u) => u.email === email);
+      if (!user || !verifyPassword(password, user.passwordHash)) {
+        return sendJson(res, 401, { ok: false, error: "Email ya password galat hai" });
+      }
+      createSession(res, user.id);
+      return sendJson(res, 200, { ok: true, user: publicUser(user) });
+    } catch (e) { return sendJson(res, 400, { ok: false, error: String(e.message || e) }); }
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/logout") {
+    clearSession(req, res);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/me") {
+    const user = currentUser(req);
+    if (!user) return sendJson(res, 401, { ok: false, error: "Login nahi hai" });
+    return sendJson(res, 200, { ok: true, user: publicUser(user) });
+  }
+
+  // Mere Platform: har user ka apna connection status.
+  // Asli OAuth connect abhi baaki hai — button dabane par saaf status milta
+  // hai, jhootha "connected" nahi dikhate.
+  if (req.method === "GET" && url.pathname === "/api/platforms") {
+    const user = currentUser(req);
+    if (!user) return sendJson(res, 401, { ok: false, error: "Pehle login karo" });
+    return sendJson(res, 200, { ok: true, platforms: user.platforms || defaultPlatforms() });
+  }
+  if (req.method === "POST" && url.pathname === "/api/platforms/connect") {
+    const user = currentUser(req);
+    if (!user) return sendJson(res, 401, { ok: false, error: "Pehle login karo" });
+    try {
+      const body = await readJsonBody(req);
+      const key = String(body.platform || "");
+      if (!PLATFORM_KEYS.includes(key)) throw new Error("Platform sahi choose karo");
+      const users = loadUsers();
+      const mine = users.find((u) => u.id === user.id);
+      mine.platforms = mine.platforms || defaultPlatforms();
+      mine.platforms[key] = { status: "setup_baaki", updatedAt: new Date().toISOString() };
+      saveUsers(users);
+      return sendJson(res, 200, {
+        ok: true, platform: key, status: "setup_baaki",
+        message: "Connect setup abhi baaki hai — jald aa raha hai. Har user apna platform account khud connect karega.",
+      });
+    } catch (e) { return sendJson(res, 400, { ok: false, error: String(e.message || e) }); }
   }
 
   // Google search (SEO) ke liye: robots.txt aur sitemap.xml
@@ -146,17 +337,24 @@ const server = http.createServer(async (req, res) => {
     return res.end(xml);
   }
 
-  // Meri Scheduled Videos ki list
+  // Meri Scheduled Videos ki list — sirf login user ki apni.
+  // Bina userId wale purane (multi-user se pehle ke) jobs kisi ko nahi dikhte.
   if (req.method === "GET" && url.pathname === "/api/jobs") {
-    const jobs = loadJobs().sort((a, b) => a.scheduledAtEpoch - b.scheduledAtEpoch);
+    const user = currentUser(req);
+    if (!user) return sendJson(res, 401, { ok: false, error: "Pehle login karo" });
+    const jobs = loadJobs()
+      .filter((j) => j.userId === user.id)
+      .sort((a, b) => a.scheduledAtEpoch - b.scheduledAtEpoch);
     return sendJson(res, 200, { ok: true, jobs });
   }
 
-  // Scheduled job cancel karo (list se hat jayega, video file bhi)
+  // Scheduled job cancel karo (list se hat jayega, video file bhi) — sirf apna job
   if ((req.method === "POST" || req.method === "DELETE") && url.pathname === "/api/jobs/cancel") {
+    const user = currentUser(req);
+    if (!user) return sendJson(res, 401, { ok: false, error: "Pehle login karo" });
     const id = url.searchParams.get("id");
     const jobs = loadJobs();
-    const idx = jobs.findIndex((j) => j.id === id);
+    const idx = jobs.findIndex((j) => j.id === id && j.userId === user.id);
     if (idx === -1) return sendJson(res, 404, { ok: false, error: "Job nahi mila" });
     if (jobs[idx].status !== "scheduled") {
       return sendJson(res, 400, { ok: false, error: "Ye job ab cancel nahi ho sakta, status: " + jobs[idx].status });
@@ -168,6 +366,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "POST" && url.pathname === "/api/publish") {
+    const user = currentUser(req);
+    if (!user) return sendJson(res, 401, { ok: false, error: "Pehle login karo" });
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", async () => {
@@ -184,6 +384,7 @@ const server = http.createServer(async (req, res) => {
           .split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
           .map((s) => (s.startsWith("#") ? s : "#" + s));
         const meta = {
+          userId: user.id, // adapter aage chal kar isi user ka platform connection use karega
           title: String(fields.title || "").trim(),
           description: String(fields.description || "").trim(),
           keywords,
@@ -209,6 +410,7 @@ const server = http.createServer(async (req, res) => {
           }
           const job = {
             id: crypto.randomUUID(),
+            userId: user.id,
             video: safeName,
             title: meta.title,
             description: meta.description,

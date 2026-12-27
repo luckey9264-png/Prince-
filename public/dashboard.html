@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnePost — Mera Dashboard</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#f5f5f5}
+  main{max-width:520px;margin:0 auto;padding:20px}
+  h1{font-size:26px;margin:8px 0 2px}
+  h2{font-size:20px;margin:28px 0 10px}
+  .sub{color:#bbb;margin:0 0 20px}
+  label{display:block;margin:14px 0 6px;font-weight:600}
+  input[type=text],textarea,input[type=datetime-local]{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #444;background:#1c1c1c;color:#fff;font-size:16px}
+  input[type=file]{width:100%;padding:12px 0}
+  .platforms{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .platforms label{background:#1c1c1c;border:1px solid #444;border-radius:10px;padding:12px;margin:0;font-weight:500}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .modes label{background:#1c1c1c;border:1px solid #444;border-radius:10px;padding:12px;margin:0;font-weight:500}
+  .note{color:#bbb;font-size:14px;margin:8px 0 0}
+  button{width:100%;margin-top:22px;padding:16px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:#e63946;color:#fff}
+  button:disabled{opacity:.5}
+  button.cancel,button.small{width:auto;margin:10px 0 0;padding:8px 14px;font-size:14px;background:#333}
+  #status{margin-top:18px}
+  .row{background:#1c1c1c;border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:8px}
+  .ok{color:#4ade80}.warn{color:#facc15}.err{color:#f87171}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎬 OnePost</h1>
+  <p class="sub">Ek video, sab platform — tumhara apna dashboard</p>
+  <div class="row" id="userBox">Load ho raha hai...</div>
+
+  <h2>🔗 Mere Platform</h2>
+  <p class="note">Har user apna platform account khud connect karega. Connect setup abhi baaki hai — jald aa raha hai.</p>
+  <div id="platforms"><div class="row">Load ho raha hai...</div></div>
+  <form id="form" aria-label="Video post ya schedule karne ka form">
+    <label>Video choose karo</label>
+    <input type="file" name="video" aria-label="Video choose karo" accept="video/*" required>
+    <label>Title</label>
+    <input type="text" name="title" aria-label="Title" placeholder="Video ka title — apne paas se dalo">
+    <label>Description</label>
+    <textarea name="description" aria-label="Description" rows="5" placeholder="Description apne paas se dalo..."></textarea>
+    <label>Keywords</label>
+    <input type="text" name="keywords" aria-label="Keywords" placeholder="hindi kahani, moral story, nivzora (comma se alag)">
+    <label>Hashtags</label>
+    <input type="text" name="hashtags" aria-label="Hashtags" placeholder="#kahani #reels">
+    <label>Kahan upload karna hai?</label>
+    <div class="platforms">
+      <label><input type="checkbox" name="platforms" value="instagram" checked> Instagram Reels</label>
+      <label><input type="checkbox" name="platforms" value="youtube" checked> YouTube Shorts</label>
+      <label><input type="checkbox" name="platforms" value="facebook" checked> Facebook Reels</label>
+      <label><input type="checkbox" name="platforms" value="threads" checked> Threads</label>
+    </div>
+    <label>Kab post karna hai?</label>
+    <div class="modes">
+      <label><input type="radio" name="mode" value="now" checked> Abhi post karo</label>
+      <label><input type="radio" name="mode" value="schedule"> Schedule karo</label>
+    </div>
+    <div id="scheduleBox" style="display:none">
+      <label>Date aur time choose karo</label>
+      <input type="datetime-local" name="schedule_at" id="scheduleAt" aria-label="Schedule ki date aur time (IST)">
+      <p class="note">⏰ Time India ke time (IST) ke hisaab se hoga. Us time par video chune hue saare platform par apne aap post ho jayegi.</p>
+    </div>
+    <button id="btn" type="submit">🚀 Sab Platform Par Publish Karo</button>
+  </form>
+  <div id="status" aria-live="polite"></div>
+
+  <h2>🗓️ Meri Scheduled Videos</h2>
+  <div id="jobs"><div class="row">Load ho raha hai...</div></div>
+</main>
+<script>
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+
+// Bina login dashboard nahi khulta — login page par bhejo
+let me = null;
+async function loadMe() {
+  const res = await fetch("/api/me");
+  if (!res.ok) { location.href = "/login"; return; }
+  const data = await res.json();
+  me = data.user;
+  document.getElementById("userBox").innerHTML =
+    `👤 <b>${esc(me.name)}</b> (${esc(me.email)})<br>` +
+    `<button class="small" id="logoutBtn">Logout</button>`;
+  document.getElementById("logoutBtn").addEventListener("click", async () => {
+    await fetch("/api/logout", { method: "POST" });
+    location.href = "/";
+  });
+  loadPlatforms();
+}
+const platformNames = {
+  instagram: "Instagram Reels", youtube: "YouTube Shorts",
+  facebook: "Facebook Reels", threads: "Threads",
+};
+async function loadPlatforms() {
+  const box = document.getElementById("platforms");
+  try {
+    const res = await fetch("/api/platforms");
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Load nahi hua");
+    box.innerHTML = Object.keys(platformNames).map((key) => {
+      const st = (data.platforms[key] || {}).status || "not_connected";
+      const label = st === "connected" ? "✅ Connected"
+        : st === "setup_baaki" ? "⏳ Connect setup baaki hai — jald aa raha hai"
+        : "⚠️ Connect nahi hai";
+      return `<div class="row"><b>${esc(platformNames[key])}</b><br>${esc(label)}<br>` +
+        `<button class="small" data-connect="${esc(key)}">Connect karo</button></div>`;
+    }).join("");
+    box.querySelectorAll("[data-connect]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        b.disabled = true; b.textContent = "Ruko...";
+        const r = await fetch("/api/platforms/connect", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ platform: b.dataset.connect }),
+        });
+        const d = await r.json();
+        alert(d.message || d.error || "Connect setup baaki hai");
+        loadPlatforms();
+      }));
+  } catch (err) {
+    box.innerHTML = `<div class="row err">Platform list load nahi hui: ${esc(err.message)}</div>`;
+  }
+}
+loadMe();
+
+const btn = document.getElementById("btn");
+const scheduleBox = document.getElementById("scheduleBox");
+function syncMode() {
+  const schedule = document.querySelector('input[name="mode"]:checked').value === "schedule";
+  scheduleBox.style.display = schedule ? "block" : "none";
+  document.getElementById("scheduleAt").required = schedule;
+  btn.textContent = schedule ? "🗓️ Schedule Karo" : "🚀 Sab Platform Par Publish Karo";
+}
+document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", syncMode));
+syncMode();
+
+const statusLabel = {
+  scheduled: "🗓️ Scheduled", posting: "⏳ Post ho raha hai", posted: "✅ Posted",
+  failed: "❌ Failed", not_connected: "⚠️ Platform connect nahi hai",
+};
+async function loadJobs() {
+  const box = document.getElementById("jobs");
+  try {
+    const res = await fetch("/api/jobs");
+    if (res.status === 401) { location.href = "/login"; return; }
+    const data = await res.json();
+    if (!data.jobs.length) {
+      box.innerHTML = '<div class="row">Abhi koi scheduled video nahi hai.</div>';
+      return;
+    }
+    box.innerHTML = data.jobs.map((j) => `
+      <div class="row">
+        <b>${esc(j.title || "(bina title)")}</b><br>
+        🕐 ${esc(j.scheduledAt.replace("T", " "))}<br>
+        Platform: ${esc(j.platforms.join(", "))}<br>
+        Status: ${esc(statusLabel[j.status] || j.status)}
+        ${j.results && j.results.length ? "<br>" + j.results.map((r) =>
+          `${esc(r.platform)} — ${esc(r.status)}`).join("<br>") : ""}
+        ${j.status === "scheduled"
+          ? `<br><button class="cancel" data-cancel="${esc(j.id)}">❌ Cancel karo</button>` : ""}
+      </div>`).join("");
+    box.querySelectorAll("[data-cancel]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        b.disabled = true; b.textContent = "Cancel ho raha hai...";
+        await fetch("/api/jobs/cancel?id=" + encodeURIComponent(b.dataset.cancel), { method: "POST" });
+        loadJobs();
+      }));
+  } catch (err) {
+    box.innerHTML = `<div class="row err">List load nahi hui: ${esc(err.message)}</div>`;
+  }
+}
+loadJobs();
+setInterval(loadJobs, 30000);
+
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const status = document.getElementById("status");
+  const schedule = document.querySelector('input[name="mode"]:checked').value === "schedule";
+  btn.disabled = true; btn.textContent = schedule ? "Schedule ho raha hai..." : "Upload ho raha hai...";
+  status.innerHTML = "";
+  try {
+    const res = await fetch("/api/publish", { method: "POST", body: new FormData(e.target) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Kuch gadbad hui");
+    if (data.scheduled) {
+      status.innerHTML = `<div class="row"><span class="ok">✅ Schedule ho gaya!</span><br>` +
+        `<b>${esc(data.job.title || "(bina title)")}</b> — ${esc(data.job.scheduledAt.replace("T", " "))} par ` +
+        `${esc(data.job.platforms.join(", "))} par post hogi.</div>`;
+      loadJobs();
+    } else {
+      status.innerHTML = data.results.map(r => {
+        const cls = r.status === "published" ? "ok" : (r.status === "error" ? "err" : "warn");
+        return `<div class="row"><b>${esc(r.platform)}</b> — <span class="${cls}">${esc(r.status)}</span><br>${esc(r.message || "")}</div>`;
+      }).join("") || '<div class="row">Koi platform choose nahi kiya</div>';
+    }
+  } catch (err) {
+    status.innerHTML = `<div class="row err">${esc(err.message)}</div>`;
+  }
+  btn.disabled = false; syncMode();
+});
+</script>
+</body>
+</html>

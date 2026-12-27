@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnePost — Login Karo</title>
+<meta name="description" content="OnePost me login karo aur apni scheduled videos dekho.">
+<meta name="robots" content="index, follow">
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#f5f5f5}
+  main{max-width:520px;margin:0 auto;padding:20px}
+  h1{font-size:26px;margin:8px 0 2px}
+  .sub{color:#bbb;margin:0 0 20px}
+  label{display:block;margin:14px 0 6px;font-weight:600}
+  input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #444;background:#1c1c1c;color:#fff;font-size:16px}
+  button{width:100%;margin-top:22px;padding:16px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:#e63946;color:#fff}
+  button:disabled{opacity:.5}
+  .row{background:#1c1c1c;border:1px solid #333;border-radius:10px;padding:12px;margin-top:18px}
+  .err{color:#f87171}
+  a{color:#facc15}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎬 OnePost</h1>
+  <p class="sub">Login karo — ek video, sab platform.</p>
+  <form id="form">
+    <label>Email</label>
+    <input type="email" name="email" autocomplete="email" required placeholder="tumhara@email.com">
+    <label>Password</label>
+    <input type="password" name="password" autocomplete="current-password" required placeholder="Apna password">
+    <button id="btn" type="submit">Login karo</button>
+  </form>
+  <div id="status"></div>
+  <p class="sub" style="margin-top:20px">Account nahi hai? <a href="/signup">Free me banao</a></p>
+</main>
+<script>
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("btn");
+  const status = document.getElementById("status");
+  btn.disabled = true; btn.textContent = "Login ho raha hai...";
+  const f = new FormData(e.target);
+  try {
+    const res = await fetch("/api/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: f.get("email"), password: f.get("password") }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Kuch gadbad hui");
+    location.href = "/dashboard";
+  } catch (err) {
+    status.innerHTML = `<div class="row err">${err.message}</div>`;
+    btn.disabled = false; btn.textContent = "Login karo";
+  }
+});
+</script>
+</body>
+</html>

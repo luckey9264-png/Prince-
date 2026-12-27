@@ -1,8 +1,21 @@
 # OnePost — Ek Video, Sab Platform 🎬
 
-Prince ka project. Ek jagah video post karo, wohi video saare platform par upload ho jaye — Instagram Reels, YouTube Shorts, Facebook Reels aur Threads.
+Prince ka project. Ek jagah video post karo, wohi video saare platform par upload ho jaye — Instagram Reels, YouTube Shorts, Facebook Reels aur Threads. **Ye sirf Prince ke liye nahi hai — koi bhi creator website par free account bana kar apna video schedule/post kar sakta hai.**
 
 > **Sach pehle:** har platform ko ek baar apna account connect karke permission deni padegi. Bina permission koi platform upload nahi karne deta. Ek baar connect ho gaya, phir ek click me sab par jayega. Abhi pehla version hai — page aur system ready hai, platform ek-ek karke connect honge.
+
+## Multi-user: aur log bhi yahin se post kar sakte hain 👥
+
+Website ab multi-user hai — Prince ke alawa aur log bhi yahin se apna video schedule/post kar sakenge:
+
+1. **Homepage public hai** — koi bhi khol kar dekh sakta hai website kya hai, aur **"Free me shuru karo"** dabakar account bana sakta hai.
+2. **Signup/Login:** naam, email aur password se account banta hai. Password hash karke store hota hai, plain kabhi nahi. Login ke baad hi dashboard khulta hai.
+3. **Har user ka apna dashboard:** uski scheduled videos sirf use dikhti hain, dusre user ko nahi. Cancel bhi sirf apna job kar sakta hai.
+4. **"Mere Platform" section:** har user apna Instagram, YouTube, Facebook aur Threads **khud connect karega** — uska connection status uske account ke saath alag store hota hai. Abhi connect setup baaki hai, isliye button par "jald aa raha hai" status aata hai.
+
+> **Public-use wala sach:** dusre logo ke liye asli post chalu karne se pehle har platform ki **app review/audit** lag sakti hai — Meta (Instagram/Facebook/Threads) aur Google (YouTube) dusre logo ke account par post karne wale apps ko pehle check karke permission dete hain. Ye baad ka step hai; abhi foundation (account, dashboard, schedule) ready hai, isliye abhi ye claim nahi hai ki sabke liye post ho jayega.
+
+Hosting par `SESSION_SECRET` env var zaroor set karo (lambi random value), warna har restart par sabko dobara login karna padega.
 
 ## Kaise chalaye
 
