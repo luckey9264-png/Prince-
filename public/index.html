@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnePost — Ek Video, Sab Platform</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#f5f5f5}
+  main{max-width:520px;margin:0 auto;padding:20px}
+  h1{font-size:26px;margin:8px 0 2px}
+  .sub{color:#bbb;margin:0 0 20px}
+  label{display:block;margin:14px 0 6px;font-weight:600}
+  input[type=text],textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #444;background:#1c1c1c;color:#fff;font-size:16px}
+  input[type=file]{width:100%;padding:12px 0}
+  .platforms{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .platforms label{background:#1c1c1c;border:1px solid #444;border-radius:10px;padding:12px;margin:0;font-weight:500}
+  button{width:100%;margin-top:22px;padding:16px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:#e63946;color:#fff}
+  button:disabled{opacity:.5}
+  #status{margin-top:18px}
+  .row{background:#1c1c1c;border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:8px}
+  .ok{color:#4ade80}.warn{color:#facc15}.err{color:#f87171}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎬 OnePost</h1>
+  <p class="sub">Ek video, sab platform — Prince ka creator tool</p>
+  <form id="form">
+    <label>Video choose karo</label>
+    <input type="file" name="video" accept="video/*" required>
+    <label>Title</label>
+    <input type="text" name="title" placeholder="Video ka title">
+    <label>Caption</label>
+    <textarea name="caption" rows="3" placeholder="Caption likho..."></textarea>
+    <label>Hashtags</label>
+    <input type="text" name="hashtags" placeholder="#kahani #reels">
+    <label>Kahan upload karna hai?</label>
+    <div class="platforms">
+      <label><input type="checkbox" name="platforms" value="instagram" checked> Instagram Reels</label>
+      <label><input type="checkbox" name="platforms" value="youtube" checked> YouTube Shorts</label>
+      <label><input type="checkbox" name="platforms" value="facebook" checked> Facebook Reels</label>
+      <label><input type="checkbox" name="platforms" value="threads" checked> Threads</label>
+    </div>
+    <button id="btn" type="submit">🚀 Sab Platform Par Publish Karo</button>
+  </form>
+  <div id="status"></div>
+</main>
+<script>
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("btn");
+  const status = document.getElementById("status");
+  btn.disabled = true; btn.textContent = "Upload ho raha hai...";
+  status.innerHTML = "";
+  try {
+    const res = await fetch("/api/publish", { method: "POST", body: new FormData(e.target) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Kuch gadbad hui");
+    status.innerHTML = data.results.map(r => {
+      const cls = r.status === "published" ? "ok" : (r.status === "error" ? "err" : "warn");
+      return `<div class="row"><b>${r.platform}</b> — <span class="${cls}">${r.status}</span><br>${r.message || ""}</div>`;
+    }).join("") || '<div class="row">Koi platform choose nahi kiya</div>';
+  } catch (err) {
+    status.innerHTML = `<div class="row err">${err.message}</div>`;
+  }
+  btn.disabled = false; btn.textContent = "🚀 Sab Platform Par Publish Karo";
+});
+</script>
+</body>
+</html>
