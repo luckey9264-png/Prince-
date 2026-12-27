@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OnePost sitemap. NOTE: abhi placeholder domain hai.
+     Website hosting par live hote hi https://onepost.example.com ko
+     asli domain se badal do (robots.txt aur index.html ke canonical me bhi),
+     phir Google Search Console me ye sitemap submit karo. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://onepost.example.com/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

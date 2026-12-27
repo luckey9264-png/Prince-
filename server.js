@@ -134,6 +134,18 @@ const server = http.createServer(async (req, res) => {
     return res.end(html);
   }
 
+  // Google search (SEO) ke liye: robots.txt aur sitemap.xml
+  if (req.method === "GET" && url.pathname === "/robots.txt") {
+    const txt = fs.readFileSync(path.join(__dirname, "public", "robots.txt"));
+    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+    return res.end(txt);
+  }
+  if (req.method === "GET" && url.pathname === "/sitemap.xml") {
+    const xml = fs.readFileSync(path.join(__dirname, "public", "sitemap.xml"));
+    res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" });
+    return res.end(xml);
+  }
+
   // Meri Scheduled Videos ki list
   if (req.method === "GET" && url.pathname === "/api/jobs") {
     const jobs = loadJobs().sort((a, b) => a.scheduledAtEpoch - b.scheduledAtEpoch);

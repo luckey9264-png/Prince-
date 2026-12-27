@@ -3,7 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OnePost — Ek Video, Sab Platform</title>
+<title>OnePost — Ek Video, Sab Platform Par Schedule Karo</title>
+<meta name="description" content="OnePost se ek hi jagah se apni video Instagram Reels, YouTube Shorts, Facebook Reels aur Threads par post ya schedule karo. Title, description, keywords aur hashtags khud dalo, date-time set karo — time aate hi sab platform par post.">
+<meta name="keywords" content="OnePost, video schedule, Instagram Reels schedule, YouTube Shorts schedule, Facebook Reels, Threads, ek video sab platform, Hindi creator tool">
+<meta name="author" content="Prince — AiQbit">
+<meta name="robots" content="index, follow">
+<!-- Canonical: abhi placeholder domain hai. Website hosting par live hote hi
+     https://onepost.example.com ko asli domain se badal do (robots.txt aur
+     sitemap.xml me bhi). -->
+<link rel="canonical" href="https://onepost.example.com/">
+<!-- Open Graph (Facebook/WhatsApp par link share karne par) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OnePost">
+<meta property="og:title" content="OnePost — Ek Video, Sab Platform Par Schedule Karo">
+<meta property="og:description" content="Ek jagah video dalo, date-time set karo, aur wohi video Instagram, YouTube, Facebook aur Threads par apne aap post ho jaye.">
+<meta property="og:url" content="https://onepost.example.com/">
+<meta property="og:locale" content="hi_IN">
+<!-- Twitter / X card -->
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="OnePost — Ek Video, Sab Platform Par Schedule Karo">
+<meta name="twitter:description" content="Ek jagah video dalo, date-time set karo, aur wohi video Instagram, YouTube, Facebook aur Threads par apne aap post ho jaye.">
 <style>
   body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#f5f5f5}
   main{max-width:520px;margin:0 auto;padding:20px}
@@ -30,17 +49,17 @@
 <main>
   <h1>🎬 OnePost</h1>
   <p class="sub">Ek video, sab platform — Prince ka creator tool</p>
-  <form id="form">
+  <form id="form" aria-label="Video post ya schedule karne ka form">
     <label>Video choose karo</label>
-    <input type="file" name="video" accept="video/*" required>
+    <input type="file" name="video" aria-label="Video choose karo" accept="video/*" required>
     <label>Title</label>
-    <input type="text" name="title" placeholder="Video ka title — apne paas se dalo">
+    <input type="text" name="title" aria-label="Title" placeholder="Video ka title — apne paas se dalo">
     <label>Description</label>
-    <textarea name="description" rows="5" placeholder="Description apne paas se dalo..."></textarea>
+    <textarea name="description" aria-label="Description" rows="5" placeholder="Description apne paas se dalo..."></textarea>
     <label>Keywords</label>
-    <input type="text" name="keywords" placeholder="hindi kahani, moral story, nivzora (comma se alag)">
+    <input type="text" name="keywords" aria-label="Keywords" placeholder="hindi kahani, moral story, nivzora (comma se alag)">
     <label>Hashtags</label>
-    <input type="text" name="hashtags" placeholder="#kahani #reels">
+    <input type="text" name="hashtags" aria-label="Hashtags" placeholder="#kahani #reels">
     <label>Kahan upload karna hai?</label>
     <div class="platforms">
       <label><input type="checkbox" name="platforms" value="instagram" checked> Instagram Reels</label>
@@ -55,12 +74,12 @@
     </div>
     <div id="scheduleBox" style="display:none">
       <label>Date aur time choose karo</label>
-      <input type="datetime-local" name="schedule_at" id="scheduleAt">
+      <input type="datetime-local" name="schedule_at" id="scheduleAt" aria-label="Schedule ki date aur time (IST)">
       <p class="note">⏰ Time India ke time (IST) ke hisaab se hoga. Us time par video chune hue saare platform par apne aap post ho jayegi.</p>
     </div>
     <button id="btn" type="submit">🚀 Sab Platform Par Publish Karo</button>
   </form>
-  <div id="status"></div>
+  <div id="status" aria-live="polite"></div>
 
   <h2>🗓️ Meri Scheduled Videos</h2>
   <div id="jobs"><div class="row">Load ho raha hai...</div></div>

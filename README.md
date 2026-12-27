@@ -30,6 +30,16 @@ Ek jagah se saare platform par video schedule kar sakte ho:
 
 > **Zaroori note:** schedule tabhi chalega jab website ka server chalu/hosted rahe. Server band ho to us time post nahi hogi — server dobara chalte hi bachi hui scheduled video turant post ho jayegi. Isliye website ko hosting par daalna zaroori hai, taaki server hamesha chalu rahe.
 
+## Google par public karna (search me dikhana) 🔍
+
+Website Google search me dikhe, iske liye SEO ki tayyari code me ho gayi hai — page ka title/description, `robots.txt` aur `sitemap.xml` ready hain. Lekin **sach ye hai: website pehle hosting par live hogi (public URL milega), tabhi Google use index karega. Google par aana guarantee nahi hai** — sahi steps follow karne se kuch din me index ho jata hai.
+
+1. **Hosting par live karo** — website ko kisi hosting (jaise Render) par daalo, taaki ek public URL mile jo phone/browser me khule.
+2. **Asli domain daalo** — abhi code me placeholder domain `https://onepost.example.com` hai. Asli URL/domain milte hi use teeno jagah badal do: `public/index.html` ke canonical + Open Graph tags me, `public/robots.txt` ki Sitemap line me, aur `public/sitemap.xml` me.
+3. **Google Search Console me property add karo** — [search.google.com/search-console](https://search.google.com/search-console) par apni website ka URL daalo aur verification (HTML tag ya DNS) se confirm karo ki website tumhari hai.
+4. **Sitemap submit karo** — Search Console ke "Sitemaps" hisse me `sitemap.xml` submit karo. Chaaho to "URL Inspection" me homepage ka URL daalkar "Request indexing" bhi kar do.
+5. **Intezaar karo** — Google kuch din me page index karta hai, turant guarantee nahi. Search Console me dikhega kab index hua.
+
 ## Platform connect karne ke steps
 
 `.env.example` ko copy karke `.env` banao aur keys wahan daalo. **`.env` kabhi GitHub par push mat karo.**
@@ -60,7 +70,9 @@ Ek jagah se saare platform par video schedule kar sakte ho:
 
 ```
 server.js          — server + upload endpoint
-public/index.html  — phone-friendly page
+public/index.html  — phone-friendly page (SEO meta ke saath)
+public/robots.txt  — Google ko index karne ki permission
+public/sitemap.xml — Google ke liye page ki list
 adapters/          — har platform ka alag module
   youtube.js  instagram.js  facebook.js  threads.js
 uploads/           — upload hui videos yahan aati hain
@@ -75,6 +87,8 @@ data/jobs.json     — scheduled videos ki list (GitHub par nahi jati)
 - [ ] Instagram + Facebook connect
 - [ ] Threads connect
 - [x] Schedule wala option — ek jagah se saare platform par date/time set karke post
+- [x] Google search ke liye SEO tayyari — meta tags, robots.txt, sitemap.xml
+- [ ] Hosting par live karke Google Search Console me sitemap submit
 - [ ] Upload history aur views ek jagah
 
 Build the system. Keep the soul. — AiQbit
