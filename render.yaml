@@ -1,8 +1,8 @@
-# OnePost — Render hosting blueprint
+# PostSab — Render hosting blueprint
 # Render dashboard me: New > Blueprint > repo Prince- chuno, ye file apne aap padh li jayegi.
 services:
   - type: web
-    name: onepost
+    name: postsab
     runtime: node
     plan: free
     buildCommand: npm install

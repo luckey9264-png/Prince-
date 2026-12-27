@@ -1,4 +1,4 @@
-// Threads adapter — OnePost
+// Threads adapter — PostSab
 // Abhi platform connect nahi hai. Connect karne ke baad publish() me asli API call lagegi.
 // meta fields kahan jayenge: post text = meta.description + meta.hashtags[] (space se jodkar).
 // meta.title/keywords Threads par alag se nahi jate.

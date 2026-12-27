@@ -1,4 +1,6 @@
-# OnePost — Ek Video, Sab Platform 🎬
+# PostSab — Ek Video, Sab Platform Par Schedule Karo 🎬
+
+**PostSab by Nivzora.** Naam chhota hai, Hindi logo ko yaad rahega, aur Google search me unique milega (sirf "OnePost" naam se bahut site hain, isliye naam PostSab rakha).
 
 Prince ka project. Ek jagah video post karo, wohi video saare platform par upload ho jaye — Instagram Reels, YouTube Shorts, Facebook Reels aur Threads. **Ye sirf Prince ke liye nahi hai — koi bhi creator website par free account bana kar apna video schedule/post kar sakta hai.**
 
@@ -74,19 +76,19 @@ Website phone par khule aur schedule chale, iske liye use Render hosting par liv
 1. [render.com](https://render.com) par jao aur **Sign up with GitHub** se account banao (wahi GitHub account jisme ye repo hai).
 2. Dashboard me **New** dabao, phir **Blueprint** chuno. (Ya **Web Service** bhi chalega — tab runtime Node, build command `npm install`, start command `npm start`, plan Free rakho.)
 3. Repo list me **`Prince-`** repo chuno aur **Connect** karo.
-4. Service ka naam **onepost** aur plan **Free** dikhega — **Deploy** / **Apply** dabao.
-5. Kuch minute me website live ho jayegi aur ek URL milega, kuch aisa: `https://onepost-xxxx.onrender.com` — yahi link phone ke browser me khulega.
+4. Service ka naam **postsab** aur plan **Free** dikhega — **Deploy** / **Apply** dabao.
+5. Kuch minute me website live ho jayegi aur ek URL milega, kuch aisa: `https://postsab-xxxx.onrender.com` — yahi link phone ke browser me khulega.
 
 > **Free plan ki limit, sach pehle:** Render free par server kuch der use na ho to **so jata hai** — agli baar page khulne me 30-60 second lag sakte hain, aur sote hue server par schedule ka time aaye to post late ho sakti hai (server jaagte hi bachi hui scheduled video post ho jayegi). Free par disk bhi **temporary** hoti hai — server restart ho to upload hui videos aur scheduled list (`data/jobs.json`) mit sakti hain. Shuruaat ke liye free theek hai; jab roz ka kaam ban jaye, tab paid plan + disk lene se server hamesha jaaga rahega aur files bhi safe rahengi.
 
-Live URL milte hi use code me placeholder domain `https://onepost.example.com` ki jagah daal do (neeche Google wale section me bataya hai), phir Google Search Console me sitemap submit karo.
+Live URL milte hi use code me placeholder domain `https://postsab.example.com` ki jagah daal do (neeche Google wale section me bataya hai), phir Google Search Console me sitemap submit karo.
 
 ## Google par public karna (search me dikhana) 🔍
 
 Website Google search me dikhe, iske liye SEO ki tayyari code me ho gayi hai — page ka title/description, `robots.txt` aur `sitemap.xml` ready hain. Lekin **sach ye hai: website pehle hosting par live hogi (public URL milega), tabhi Google use index karega. Google par aana guarantee nahi hai** — sahi steps follow karne se kuch din me index ho jata hai.
 
 1. **Hosting par live karo** — website ko kisi hosting (jaise Render) par daalo, taaki ek public URL mile jo phone/browser me khule.
-2. **Asli domain daalo** — abhi code me placeholder domain `https://onepost.example.com` hai. Asli URL/domain milte hi use teeno jagah badal do: `public/index.html` ke canonical + Open Graph tags me, `public/robots.txt` ki Sitemap line me, aur `public/sitemap.xml` me.
+2. **Asli domain daalo** — abhi code me placeholder domain `https://postsab.example.com` hai. Asli URL/domain milte hi use teeno jagah badal do: `public/index.html` ke canonical + Open Graph tags me, `public/robots.txt` ki Sitemap line me, aur `public/sitemap.xml` me.
 3. **Google Search Console me property add karo** — [search.google.com/search-console](https://search.google.com/search-console) par apni website ka URL daalo aur verification (HTML tag ya DNS) se confirm karo ki website tumhari hai.
 4. **Sitemap submit karo** — Search Console ke "Sitemaps" hisse me `sitemap.xml` submit karo. Chaaho to "URL Inspection" me homepage ka URL daalkar "Request indexing" bhi kar do.
 5. **Intezaar karo** — Google kuch din me page index karta hai, turant guarantee nahi. Search Console me dikhega kab index hua.

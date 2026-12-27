@@ -1,4 +1,4 @@
-// YouTube Shorts adapter — OnePost
+// YouTube Shorts adapter — PostSab
 // Abhi platform connect nahi hai. Connect karne ke baad publish() me asli API call lagegi.
 // meta fields kahan jayenge: meta.title -> video title, meta.description -> description,
 // meta.keywords[] -> tags (YouTube keywords), meta.hashtags[] -> description ke end me.

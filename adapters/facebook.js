@@ -1,4 +1,4 @@
-// Facebook Reels adapter — OnePost
+// Facebook Reels adapter — PostSab
 // Abhi platform connect nahi hai. Connect karne ke baad publish() me asli API call lagegi.
 // meta fields kahan jayenge: caption/description = meta.description + meta.hashtags[] (space se jodkar),
 // meta.title -> video title jahan API de.

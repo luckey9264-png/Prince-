@@ -1,1 +1,13 @@
-{"description":"OnePost — Ek Video, Sab Platform. Ek video post karo, saare platform par upload ho.","engines":{"node":">=18"},"license":"MIT","main":"server.js","name":"onepost","scripts":{"start":"node server.js"},"version":"0.1.0"}
+{
+  "description": "PostSab by Nivzora — Ek Video, Sab Platform Par Schedule Karo. Ek jagah video dalo, saare platform par schedule/post ho.",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "main": "server.js",
+  "name": "postsab",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "0.1.0"
+}

@@ -1,9 +1,9 @@
-# OnePost — Google aur baaki search engine ke liye
+# PostSab — Google aur baaki search engine ke liye
 # Sab page index karne ki permission hai.
 # NOTE: neeche Sitemap wali line me abhi placeholder domain hai.
-# Website hosting par live hote hi https://onepost.example.com ko
+# Website hosting par live hote hi https://postsab.example.com ko
 # asli domain se badal do (sitemap.xml aur index.html ke canonical me bhi).
 User-agent: *
 Allow: /
 
-Sitemap: https://onepost.example.com/sitemap.xml
+Sitemap: https://postsab.example.com/sitemap.xml

@@ -1,4 +1,4 @@
-// OnePost — Ek Video, Sab Platform
+// PostSab — Ek Video, Sab Platform
 // Prince ka project: ek jagah video daalo, saare platform par upload/schedule ho.
 // Koi heavy framework nahi, sirf Node.js. Chalao: npm start
 const http = require("http");
@@ -121,17 +121,17 @@ function createSession(res, userId) {
   saveSessions(sessions);
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   res.setHeader("Set-Cookie",
-    `onepost_session=${token}.${signToken(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 60 * 60}${secure}`);
+    `postsab_session=${token}.${signToken(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 60 * 60}${secure}`);
 }
 function clearSession(req, res) {
   const token = sessionToken(req);
   if (token) saveSessions(loadSessions().filter((s) => s.tokenHash !== tokenHash(token)));
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  res.setHeader("Set-Cookie", `onepost_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secure}`);
+  res.setHeader("Set-Cookie", `postsab_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secure}`);
 }
 function sessionToken(req) {
   const cookie = req.headers.cookie || "";
-  const match = cookie.match(/(?:^|;\s*)onepost_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)postsab_session=([^;]+)/);
   if (!match) return null;
   const [token, signature] = decodeURIComponent(match[1]).split(".");
   if (!token || !signature) return null;
@@ -549,4 +549,4 @@ const server = http.createServer(async (req, res) => {
 });
 
 // 0.0.0.0 par listen — Render jaise hosting ke liye zaroori hai.
-server.listen(PORT, "0.0.0.0", () => console.log("OnePost chal raha hai: http://localhost:" + PORT));
+server.listen(PORT, "0.0.0.0", () => console.log("PostSab chal raha hai: http://localhost:" + PORT));
