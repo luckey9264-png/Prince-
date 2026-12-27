@@ -30,6 +30,17 @@ Prince ko pata chalna chahiye ki kitne log website use kar rahe hain aur kon kon
 
 > **🔒 Privacy:** admin sirf naam, email aur activity (signup/last login/video ginti/platform status) dekh sakta hai. **Kisi ka password kabhi nahi dikhta** — hash bhi nahi. Ye baat homepage ke footer me users ko saaf bata bhi di gayi hai, taaki log bharose se account banayein.
 
+### Dusre ko admin kaise banaye 👑
+
+Prince (super-admin) dusre logo ko bhi admin bana sakta hai. Tareeka:
+
+1. Pehle us bande se **PostSab par signup karwao** (uska apna account hona chahiye). Bina account wale ko admin nahi bana sakte — website saaf bolegi "pehle usse signup karwao".
+2. Apne admin account se login karke **`/admin`** page kholo.
+3. Upar **"👑 Admin banao / hatao"** section me uska **email likho** aur **"Is email ko admin banao"** dabao. Ya neeche **user list** me uske naam ke neeche **"👑 Admin banao"** button dabao.
+4. Ho gaya — ab use bhi dashboard me "👑 Admin" link aur `/admin` page dikhega (ginti aur user list). Woh bhi dusro ko admin bana sakta hai.
+5. **Admin hatana** ho to user list me uske neeche **"Admin hatao"** button dabao. Ye sirf **super-admin (Prince, `ADMIN_EMAIL` wala)** kar sakta hai.
+6. **Suraksha:** super-admin ko koi admin se nahi hata sakta (khud bhi nahi), naya admin dusre admin ko nahi hata sakta, aur koi khud ko admin se nahi hata sakta. Aam user admin page khol hi nahi sakta (403).
+
 ### Flow: pehle website account, phir har platform alag se 🔗
 
 Prince ka bola hua flow bilkul aisa hi hai:

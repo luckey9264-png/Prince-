@@ -17,10 +17,13 @@ const SESSIONS_FILE = path.join(DATA, "sessions.json");
 // Session cookie sign karne ke liye. Hosting par SESSION_SECRET env var set karo;
 // na ho to har restart par naya secret banega aur sabko dobara login karna padega.
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
-// Admin sirf Prince: .env / hosting env var me ADMIN_EMAIL me apna email dalo.
-// Jis user ka email isse match kare, wahi admin hai — code me email hardcode nahi.
+// Super-admin sirf Prince: .env / hosting env var me ADMIN_EMAIL me apna email
+// dalo. Jis user ka email isse match kare, wahi website ka malik (super-admin)
+// hai — use koi admin se nahi hata sakta, khud bhi nahi. Code me email
+// hardcode nahi. Baaki admin Prince /admin page se banata hai (role: "admin").
 const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
-const isAdmin = (user) => Boolean(user && ADMIN_EMAIL && user.email === ADMIN_EMAIL);
+const isSuperAdmin = (user) => Boolean(user && ADMIN_EMAIL && user.email === ADMIN_EMAIL);
+const isAdmin = (user) => Boolean(user && (isSuperAdmin(user) || user.role === "admin"));
 fs.mkdirSync(UPLOADS, { recursive: true });
 fs.mkdirSync(DATA, { recursive: true });
 
@@ -80,7 +83,11 @@ function defaultPlatforms() {
   return Object.fromEntries(PLATFORM_KEYS.map((k) => [k, { status: "not_connected", accountName: null }]));
 }
 function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email, platforms: user.platforms, isAdmin: isAdmin(user) };
+  return {
+    id: user.id, name: user.name, email: user.email, platforms: user.platforms,
+    role: isSuperAdmin(user) ? "admin" : (user.role === "admin" ? "admin" : "user"),
+    isAdmin: isAdmin(user), isSuperAdmin: isSuperAdmin(user),
+  };
 }
 
 // Tracking: kab signup, kab last login, kab last active (dashboard use).
@@ -289,6 +296,7 @@ const server = http.createServer(async (req, res) => {
       }
       const user = {
         id: crypto.randomUUID(), name, email,
+        role: email === ADMIN_EMAIL ? "admin" : "user",
         passwordHash: hashPassword(password),
         platforms: defaultPlatforms(),
         createdAt: new Date().toISOString(),
@@ -329,7 +337,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, user: publicUser(user) });
   }
 
-  // ---------- Admin dashboard (sirf Prince, ADMIN_EMAIL wala user) ----------
+  // ---------- Admin dashboard (super-admin Prince + uske banaye admin) ----------
   // Kitne log website use kar rahe hain aur kon kon — naam, email, activity,
   // video ginti aur platform status. Password/hash kabhi bahar nahi jata.
   if (req.method === "GET" && url.pathname === "/admin") {
@@ -358,6 +366,7 @@ const server = http.createServer(async (req, res) => {
     }
     return sendJson(res, 200, {
       ok: true,
+      me: { id: user.id, email: user.email, isSuperAdmin: isSuperAdmin(user) },
       totals: {
         users: users.length,
         newToday: users.filter((u) => isTodayIST(u.createdAt)).length,
@@ -373,7 +382,9 @@ const server = http.createServer(async (req, res) => {
         .map((u) => {
           const mine = jobsOf(u.id);
           return {
-            name: u.name, email: u.email, isAdmin: isAdmin(u),
+            id: u.id, name: u.name, email: u.email,
+            role: isSuperAdmin(u) ? "admin" : (u.role === "admin" ? "admin" : "user"),
+            isAdmin: isAdmin(u), isSuperAdmin: isSuperAdmin(u),
             createdAt: u.createdAt || null,
             lastLoginAt: u.lastLoginAt || null,
             lastActiveAt: u.lastActiveAt || null,
@@ -387,6 +398,52 @@ const server = http.createServer(async (req, res) => {
           };
         }),
     });
+  }
+
+  // Dusre ko admin banao / hatao (sirf admin kar sakta hai).
+  // Suraksha: super-admin (ADMIN_EMAIL wala malik) ko koi nahi hata sakta,
+  // koi khud ko admin se nahi hata sakta, aur admin HATANA sirf super-admin
+  // kar sakta hai — naya admin dusre admin ko nahi hata payega.
+  if (req.method === "POST" && url.pathname === "/api/admin/role") {
+    const user = currentUser(req);
+    if (!user) return sendJson(res, 401, { ok: false, error: "Pehle login karo" });
+    if (!isAdmin(user)) return sendJson(res, 403, { ok: false, error: "Sirf admin hi dusre ko admin bana sakta hai" });
+    try {
+      const body = await readJsonBody(req);
+      const role = String(body.role || "");
+      if (role !== "admin" && role !== "user") throw new Error("Role sahi choose karo");
+      const users = loadUsers();
+      const email = String(body.email || "").trim().toLowerCase();
+      const target = body.userId
+        ? users.find((u) => u.id === String(body.userId))
+        : users.find((u) => u.email === email);
+      if (!target) {
+        return sendJson(res, 404, {
+          ok: false,
+          error: email
+            ? "Is email ka account nahi hai — pehle usse PostSab par signup karwao, phir admin banao."
+            : "User nahi mila",
+        });
+      }
+      if (isSuperAdmin(target)) {
+        return sendJson(res, 403, { ok: false, error: "Super-admin (website malik) ko admin se nahi hataya ja sakta." });
+      }
+      if (target.id === user.id && role === "user") {
+        return sendJson(res, 403, { ok: false, error: "Tum khud ko admin se nahi hata sakte." });
+      }
+      if (role === "user" && !isSuperAdmin(user)) {
+        return sendJson(res, 403, { ok: false, error: "Admin hatana sirf super-admin (website malik) kar sakta hai." });
+      }
+      target.role = role;
+      saveUsers(users);
+      return sendJson(res, 200, {
+        ok: true,
+        message: role === "admin"
+          ? target.name + " (" + target.email + ") ab admin hai. Use /admin page dikhega."
+          : target.name + " (" + target.email + ") ko admin se hata diya.",
+        user: { id: target.id, name: target.name, email: target.email, role: target.role },
+      });
+    } catch (e) { return sendJson(res, 400, { ok: false, error: String(e.message || e) }); }
   }
 
   // Mere Platform: har user ka apna connection status.

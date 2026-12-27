@@ -18,13 +18,30 @@
   .row{background:#1c1c1c;border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:8px;line-height:1.6;word-break:break-word}
   .note{color:#bbb;font-size:14px}
   .err{color:#f87171}
+  .ok{color:#4ade80}
   a{color:#f5f5f5}
+  input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#f5f5f5;font-size:16px;margin:6px 0}
+  button{padding:10px 16px;border:0;border-radius:10px;background:#facc15;color:#111;font-weight:700;font-size:15px;cursor:pointer;margin-top:6px}
+  button.hatao{background:#333;color:#f87171;border:1px solid #f87171}
+  button:disabled{opacity:.5}
 </style>
 </head>
 <body>
 <main>
   <h1>👑 Admin Dashboard</h1>
   <p class="sub">Kitne log PostSab use kar rahe hain, aur kon kon. <a href="/dashboard">← Mera dashboard</a></p>
+  <h2>👑 Admin banao / hatao</h2>
+  <div class="row">
+    Dusre ko admin banana hai to uska email likho — lekin pehle uska PostSab par
+    account (signup) hona chahiye. Ya neeche user list me uske naam ke neeche
+    <b>"Admin banao"</b> button dabao.
+    <input id="adminEmail" type="email" placeholder="Uska email likho, jaise dost@gmail.com">
+    <button id="adminEmailBtn">Is email ko admin banao</button>
+    <div id="roleMsg" class="note"></div>
+    <p class="note">🔒 Suraksha: super-admin (website malik) ko koi admin se nahi hata sakta.
+    Admin <b>hatana</b> sirf super-admin kar sakta hai — naya admin dusre admin ko nahi hata payega,
+    aur koi khud ko bhi admin se nahi hata sakta.</p>
+  </div>
   <div id="box"><div class="row">Load ho raha hai...</div></div>
   <p class="note">Privacy: yahan sirf naam, email aur activity dikhti hai — kisi ka password kabhi nahi dikhta.</p>
 </main>
@@ -39,6 +56,51 @@ const connLabel = (c) => c.status === "connected"
   ? "✅ Connected" + (c.accountName ? " (" + esc(c.accountName) + ")" : "")
   : c.status === "setup_baaki" ? "⏳ Setup baaki" : "⚠️ Nahi juda";
 
+let me = null;
+
+async function setRole(payload, btn) {
+  const msg = document.getElementById("roleMsg");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch("/api/admin/role", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Nahi hua");
+    msg.className = "ok";
+    msg.textContent = "✅ " + data.message;
+    await load();
+  } catch (err) {
+    msg.className = "err";
+    msg.textContent = "⚠️ " + err.message;
+    if (btn) btn.disabled = false;
+  }
+}
+
+document.getElementById("adminEmailBtn").addEventListener("click", (e) => {
+  const email = document.getElementById("adminEmail").value.trim();
+  if (!email) {
+    const msg = document.getElementById("roleMsg");
+    msg.className = "err";
+    msg.textContent = "⚠️ Pehle email likho.";
+    return;
+  }
+  setRole({ email, role: "admin" }, e.currentTarget);
+});
+
+function roleButton(u) {
+  if (u.isSuperAdmin) return `<br><span class="note">👑 Super-admin (website malik) — ise koi nahi hata sakta</span>`;
+  if (u.role === "admin") {
+    if (me && u.id === me.id) return `<br><span class="note">👑 Admin — ye tum ho, khud ko nahi hata sakte</span>`;
+    if (me && me.isSuperAdmin) {
+      return `<br><button class="hatao" data-role-btn data-user-id="${esc(u.id)}" data-role="user" data-name="${esc(u.name)}">Admin hatao</button>`;
+    }
+    return `<br><span class="note">👑 Admin — hatana sirf super-admin kar sakta hai</span>`;
+  }
+  return `<br><button data-role-btn data-user-id="${esc(u.id)}" data-role="admin" data-name="${esc(u.name)}">👑 Admin banao</button>`;
+}
+
 async function load() {
   const box = document.getElementById("box");
   try {
@@ -46,6 +108,7 @@ async function load() {
     if (res.status === 401) { location.href = "/login"; return; }
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "Load nahi hua");
+    me = data.me || null;
     const t = data.totals;
     box.innerHTML = `
       <div class="stats">
@@ -62,14 +125,24 @@ async function load() {
       <h2>👥 Kon kon use kar raha hai (${data.users.length})</h2>
       ${data.users.map((u) => `
         <div class="row">
-          <b>${esc(u.name)}</b>${u.isAdmin ? " 👑 Admin" : ""}<br>
+          <b>${esc(u.name)}</b>${u.isSuperAdmin ? " 👑 Super-admin" : u.role === "admin" ? " 👑 Admin" : ""}<br>
           ✉️ ${esc(u.email)}<br>
           🆕 Signup: ${esc(fmt(u.createdAt))}<br>
           🔑 Last login: ${esc(fmt(u.lastLoginAt))} · 🟢 Last active: ${esc(fmt(u.lastActiveAt))}<br>
           🎬 Video: <b>${u.videos}</b> (🗓️ ${u.scheduled} scheduled · ✅ ${u.posted} posted)<br>
           ${Object.keys(platformLabel).map((k) =>
             `${platformLabel[k]} ${connLabel(u.platforms[k])}`).join("<br>")}
+          ${roleButton(u)}
         </div>`).join("") || '<div class="row">Abhi koi user nahi hai.</div>'}`;
+    box.querySelectorAll("[data-role-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const banana = btn.dataset.role === "admin";
+        const sawal = banana
+          ? btn.dataset.name + " ko admin banayein? Use admin page (user list, ginti) dikhega."
+          : btn.dataset.name + " ko admin se hatayein?";
+        if (confirm(sawal)) setRole({ userId: btn.dataset.userId, role: btn.dataset.role }, btn);
+      });
+    });
   } catch (err) {
     box.innerHTML = `<div class="row err">${esc(err.message)}</div>`;
   }
