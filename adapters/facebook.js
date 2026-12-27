@@ -1,5 +1,7 @@
 // Facebook Reels adapter — OnePost
 // Abhi platform connect nahi hai. Connect karne ke baad publish() me asli API call lagegi.
+// meta fields kahan jayenge: caption/description = meta.description + meta.hashtags[] (space se jodkar),
+// meta.title -> video title jahan API de.
 /*
 TODO connect steps:
 1. Meta for Developers me app banao (wahi app Instagram wali chalegi).

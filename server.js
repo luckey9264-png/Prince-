@@ -67,10 +67,18 @@ const server = http.createServer(async (req, res) => {
         const safeName = Date.now() + "-" + path.basename(file.filename).replace(/[^\w.\-]/g, "_");
         const videoPath = path.join(UPLOADS, safeName);
         fs.writeFileSync(videoPath, file.data);
+        // Title/description/keywords/hashtags Prince khud apne paas se dalta hai —
+        // system khud kuch nahi banata, bas saaf karke adapters ko deta hai.
+        const keywords = String(fields.keywords || "")
+          .split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+        const hashtags = String(fields.hashtags || "")
+          .split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+          .map((s) => (s.startsWith("#") ? s : "#" + s));
         const meta = {
-          title: fields.title || "",
-          caption: fields.caption || "",
-          hashtags: fields.hashtags || "",
+          title: String(fields.title || "").trim(),
+          description: String(fields.description || "").trim(),
+          keywords,
+          hashtags,
         };
         const chosen = [].concat(fields.platforms || []);
         const results = [];
@@ -80,7 +88,7 @@ const server = http.createServer(async (req, res) => {
           catch (e) { results.push({ platform: key, status: "error", message: String(e.message || e) }); }
         }
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, video: safeName, results }));
+        res.end(JSON.stringify({ ok: true, video: safeName, meta, results }));
       } catch (e) {
         res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ ok: false, error: String(e.message || e) }));

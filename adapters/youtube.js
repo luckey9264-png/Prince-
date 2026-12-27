@@ -1,5 +1,7 @@
 // YouTube Shorts adapter — OnePost
 // Abhi platform connect nahi hai. Connect karne ke baad publish() me asli API call lagegi.
+// meta fields kahan jayenge: meta.title -> video title, meta.description -> description,
+// meta.keywords[] -> tags (YouTube keywords), meta.hashtags[] -> description ke end me.
 /*
 TODO connect steps:
 1. Google Cloud Console me project banao, YouTube Data API v3 enable karo.

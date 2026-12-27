@@ -1,5 +1,7 @@
 // Instagram Reels adapter — OnePost
 // Abhi platform connect nahi hai. Connect karne ke baad publish() me asli API call lagegi.
+// meta fields kahan jayenge: caption = meta.description + meta.hashtags[] (space se jodkar).
+// meta.title/keywords Instagram par alag se nahi jate (chaho to description ki pehli line title).
 /*
 TODO connect steps:
 1. Instagram account ko Professional (Creator/Business) banao aur Facebook Page se link karo.

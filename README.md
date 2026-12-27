@@ -14,7 +14,9 @@ npm start
 
 Browser me kholo: http://localhost:3000
 
-Video choose karo, title/caption/hashtags likho, platform tick karo, **Publish** dabao. Har platform ka status neeche dikhega.
+Video choose karo, title/description/keywords/hashtags likho, platform tick karo, **Publish** dabao. Har platform ka status neeche dikhega.
+
+**Title, description, keywords aur hashtags Prince khud apne paas se dalega — system khud kuch nahi banayega.** Keywords comma se alag likho (YouTube tags banenge), hashtags `#` ke saath ya bina, dono chalega.
 
 ## Platform connect karne ke steps
 
