@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnePost — 👑 Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#f5f5f5}
+  main{max-width:720px;margin:0 auto;padding:20px}
+  h1{font-size:26px;margin:8px 0 2px}
+  h2{font-size:20px;margin:28px 0 10px}
+  .sub{color:#bbb;margin:0 0 20px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:#1c1c1c;border:1px solid #333;border-radius:12px;padding:16px;text-align:center}
+  .stat b{display:block;font-size:30px}
+  .stat span{color:#bbb;font-size:14px}
+  .row{background:#1c1c1c;border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:8px;line-height:1.6;word-break:break-word}
+  .note{color:#bbb;font-size:14px}
+  .err{color:#f87171}
+  a{color:#f5f5f5}
+</style>
+</head>
+<body>
+<main>
+  <h1>👑 Admin Dashboard</h1>
+  <p class="sub">Kitne log OnePost use kar rahe hain, aur kon kon. <a href="/dashboard">← Mera dashboard</a></p>
+  <div id="box"><div class="row">Load ho raha hai...</div></div>
+  <p class="note">Privacy: yahan sirf naam, email aur activity dikhti hai — kisi ka password kabhi nahi dikhta.</p>
+</main>
+<script>
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (iso) => iso
+  ? new Date(iso).toLocaleString("hi-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST"
+  : "—";
+const platformLabel = { youtube: "▶️ YouTube", instagram: "📸 Instagram", facebook: "👍 Facebook", threads: "🧵 Threads" };
+const connLabel = (c) => c.status === "connected"
+  ? "✅ Connected" + (c.accountName ? " (" + esc(c.accountName) + ")" : "")
+  : c.status === "setup_baaki" ? "⏳ Setup baaki" : "⚠️ Nahi juda";
+
+async function load() {
+  const box = document.getElementById("box");
+  try {
+    const res = await fetch("/api/admin/stats");
+    if (res.status === 401) { location.href = "/login"; return; }
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Load nahi hua");
+    const t = data.totals;
+    box.innerHTML = `
+      <div class="stats">
+        <div class="stat"><b>${t.users}</b><span>👥 Kul user</span></div>
+        <div class="stat"><b>${t.activeToday}</b><span>🟢 Aaj active</span></div>
+        <div class="stat"><b>${t.newToday}</b><span>🆕 Aaj naye aaye</span></div>
+        <div class="stat"><b>${t.videos}</b><span>🎬 Kul video (schedule/post)</span></div>
+        <div class="stat"><b>${t.scheduled}</b><span>🗓️ Abhi scheduled</span></div>
+        <div class="stat"><b>${t.posted}</b><span>✅ Posted</span></div>
+      </div>
+      <h2>Platform ke hisaab se video</h2>
+      <div class="row">${Object.keys(platformLabel).map((k) =>
+        `${platformLabel[k]}: <b>${t.byPlatform[k] || 0}</b>`).join(" &nbsp;·&nbsp; ")}</div>
+      <h2>👥 Kon kon use kar raha hai (${data.users.length})</h2>
+      ${data.users.map((u) => `
+        <div class="row">
+          <b>${esc(u.name)}</b>${u.isAdmin ? " 👑 Admin" : ""}<br>
+          ✉️ ${esc(u.email)}<br>
+          🆕 Signup: ${esc(fmt(u.createdAt))}<br>
+          🔑 Last login: ${esc(fmt(u.lastLoginAt))} · 🟢 Last active: ${esc(fmt(u.lastActiveAt))}<br>
+          🎬 Video: <b>${u.videos}</b> (🗓️ ${u.scheduled} scheduled · ✅ ${u.posted} posted)<br>
+          ${Object.keys(platformLabel).map((k) =>
+            `${platformLabel[k]} ${connLabel(u.platforms[k])}`).join("<br>")}
+        </div>`).join("") || '<div class="row">Abhi koi user nahi hai.</div>'}`;
+  } catch (err) {
+    box.innerHTML = `<div class="row err">${esc(err.message)}</div>`;
+  }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

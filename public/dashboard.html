@@ -84,8 +84,9 @@ async function loadMe() {
   const data = await res.json();
   me = data.user;
   document.getElementById("userBox").innerHTML =
-    `👤 <b>${esc(me.name)}</b> (${esc(me.email)})<br>` +
-    `<button class="small" id="logoutBtn">Logout</button>`;
+    `👤 <b>${esc(me.name)}</b> (${esc(me.email)})` +
+    (me.isAdmin ? `<br><a href="/admin" style="color:#facc15;font-weight:700">👑 Admin — kitne log, kon kon use kar raha hai</a>` : "") +
+    `<br><button class="small" id="logoutBtn">Logout</button>`;
   document.getElementById("logoutBtn").addEventListener("click", async () => {
     await fetch("/api/logout", { method: "POST" });
     location.href = "/";

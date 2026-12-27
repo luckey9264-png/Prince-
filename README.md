@@ -17,6 +17,17 @@ Website ab multi-user hai — Prince ke alawa aur log bhi yahin se apna video sc
 
 Hosting par `SESSION_SECRET` env var zaroor set karo (lambi random value), warna har restart par sabko dobara login karna padega.
 
+## 👑 Admin dashboard — kitne log, kon kon use kar raha hai
+
+Prince ko pata chalna chahiye ki kitne log website use kar rahe hain aur kon kon — iske liye **admin dashboard** hai:
+
+1. **Admin banna:** `.env` me (aur Render par env var me) `ADMIN_EMAIL` me **apna email** dalo. Phir website par usi email se signup/login karo — tum admin ban jaoge. Code me email hardcode nahi hai.
+2. Admin ko apne dashboard me **"👑 Admin"** link dikhega, ya seedha `/admin` kholo.
+3. Admin page par dikhta hai: **kul kitne user, aaj kitne naye aaye, aaj kitne active hue**, kul scheduled/posted video ki ginti, platform ke hisaab se ginti, aur **user list** — har user ka naam, email, signup date, last login, last active, usne kitni video schedule/post ki, aur kaun se platform connect kiye (status).
+4. `/admin` sirf admin ke liye hai — aam user ko 403 milta hai, bina login wale ko login page par bhej diya jata hai.
+
+> **🔒 Privacy:** admin sirf naam, email aur activity (signup/last login/video ginti/platform status) dekh sakta hai. **Kisi ka password kabhi nahi dikhta** — hash bhi nahi. Ye baat homepage ke footer me users ko saaf bata bhi di gayi hai, taaki log bharose se account banayein.
+
 ### Flow: pehle website account, phir har platform alag se 🔗
 
 Prince ka bola hua flow bilkul aisa hi hai:

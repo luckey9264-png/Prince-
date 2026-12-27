@@ -17,6 +17,10 @@ const SESSIONS_FILE = path.join(DATA, "sessions.json");
 // Session cookie sign karne ke liye. Hosting par SESSION_SECRET env var set karo;
 // na ho to har restart par naya secret banega aur sabko dobara login karna padega.
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
+// Admin sirf Prince: .env / hosting env var me ADMIN_EMAIL me apna email dalo.
+// Jis user ka email isse match kare, wahi admin hai — code me email hardcode nahi.
+const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+const isAdmin = (user) => Boolean(user && ADMIN_EMAIL && user.email === ADMIN_EMAIL);
 fs.mkdirSync(UPLOADS, { recursive: true });
 fs.mkdirSync(DATA, { recursive: true });
 
@@ -76,8 +80,31 @@ function defaultPlatforms() {
   return Object.fromEntries(PLATFORM_KEYS.map((k) => [k, { status: "not_connected", accountName: null }]));
 }
 function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email, platforms: user.platforms };
+  return { id: user.id, name: user.name, email: user.email, platforms: user.platforms, isAdmin: isAdmin(user) };
 }
+
+// Tracking: kab signup, kab last login, kab last active (dashboard use).
+// Admin ko sirf naam/email/activity dikhta hai, password kabhi nahi.
+function touchUser(userId, { login = false } = {}) {
+  const users = loadUsers();
+  const mine = users.find((u) => u.id === userId);
+  if (!mine) return;
+  const now = new Date().toISOString();
+  // Har chhoti request par file na likho — activity minute me ek baar kaafi hai.
+  const stale = !mine.lastActiveAt || Date.now() - Date.parse(mine.lastActiveAt) > 60000;
+  if (!login && !stale) return;
+  if (login) mine.lastLoginAt = now;
+  mine.lastActiveAt = now;
+  saveUsers(users);
+}
+
+// "Aaj" India time (IST) ke hisaab se — server kahin bhi hosted ho.
+function istDay(value) {
+  const t = typeof value === "number" ? value : Date.parse(value || "");
+  if (Number.isNaN(t)) return null;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(t));
+}
+const isTodayIST = (value) => istDay(value) === istDay(Date.now());
 
 // Session cookie: random token + HMAC signature. Server par sirf token ka
 // hash store hota hai, asli token sirf user ke browser cookie me rehta hai.
@@ -265,6 +292,8 @@ const server = http.createServer(async (req, res) => {
         passwordHash: hashPassword(password),
         platforms: defaultPlatforms(),
         createdAt: new Date().toISOString(),
+        lastLoginAt: new Date().toISOString(),
+        lastActiveAt: new Date().toISOString(),
       };
       users.push(user);
       saveUsers(users);
@@ -282,6 +311,7 @@ const server = http.createServer(async (req, res) => {
       if (!user || !verifyPassword(password, user.passwordHash)) {
         return sendJson(res, 401, { ok: false, error: "Email ya password galat hai" });
       }
+      touchUser(user.id, { login: true });
       createSession(res, user.id);
       return sendJson(res, 200, { ok: true, user: publicUser(user) });
     } catch (e) { return sendJson(res, 400, { ok: false, error: String(e.message || e) }); }
@@ -295,7 +325,68 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/api/me") {
     const user = currentUser(req);
     if (!user) return sendJson(res, 401, { ok: false, error: "Login nahi hai" });
+    touchUser(user.id); // dashboard khula = active
     return sendJson(res, 200, { ok: true, user: publicUser(user) });
+  }
+
+  // ---------- Admin dashboard (sirf Prince, ADMIN_EMAIL wala user) ----------
+  // Kitne log website use kar rahe hain aur kon kon — naam, email, activity,
+  // video ginti aur platform status. Password/hash kabhi bahar nahi jata.
+  if (req.method === "GET" && url.pathname === "/admin") {
+    const user = currentUser(req);
+    if (!user) { res.writeHead(302, { Location: "/login" }); return res.end(); }
+    if (!isAdmin(user)) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Ye page sirf admin ke liye hai.");
+    }
+    const html = fs.readFileSync(path.join(__dirname, "public", "admin.html"));
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    return res.end(html);
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/admin/stats") {
+    const user = currentUser(req);
+    if (!user) return sendJson(res, 401, { ok: false, error: "Pehle login karo" });
+    if (!isAdmin(user)) return sendJson(res, 403, { ok: false, error: "Sirf admin ke liye hai" });
+    touchUser(user.id);
+    const users = loadUsers();
+    const jobs = loadJobs();
+    const jobsOf = (userId) => jobs.filter((j) => j.userId === userId);
+    const byPlatform = Object.fromEntries(PLATFORM_KEYS.map((k) => [k, 0]));
+    for (const job of jobs) {
+      for (const key of job.platforms || []) if (key in byPlatform) byPlatform[key]++;
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      totals: {
+        users: users.length,
+        newToday: users.filter((u) => isTodayIST(u.createdAt)).length,
+        activeToday: users.filter((u) => isTodayIST(u.lastActiveAt) || isTodayIST(u.lastLoginAt)).length,
+        videos: jobs.length,
+        scheduled: jobs.filter((j) => j.status === "scheduled").length,
+        posted: jobs.filter((j) => j.status === "posted").length,
+        byPlatform,
+      },
+      users: users
+        .slice()
+        .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))
+        .map((u) => {
+          const mine = jobsOf(u.id);
+          return {
+            name: u.name, email: u.email, isAdmin: isAdmin(u),
+            createdAt: u.createdAt || null,
+            lastLoginAt: u.lastLoginAt || null,
+            lastActiveAt: u.lastActiveAt || null,
+            videos: mine.length,
+            scheduled: mine.filter((j) => j.status === "scheduled").length,
+            posted: mine.filter((j) => j.status === "posted").length,
+            platforms: Object.fromEntries(PLATFORM_KEYS.map((k) => {
+              const conn = (u.platforms || {})[k] || {};
+              return [k, { status: conn.status || "not_connected", accountName: conn.accountName || null }];
+            })),
+          };
+        }),
+    });
   }
 
   // Mere Platform: har user ka apna connection status.
@@ -426,11 +517,26 @@ const server = http.createServer(async (req, res) => {
           const jobs = loadJobs();
           jobs.push(job);
           saveJobs(jobs);
+          touchUser(user.id);
           return sendJson(res, 200, { ok: true, scheduled: true, job });
         }
 
-        // Abhi post karo
+        // Abhi post karo — record jobs me bhi rakho taaki admin ginti sahi rahe
         const results = await runAdapters(videoPath, meta, chosen);
+        const now = new Date();
+        const jobs = loadJobs();
+        jobs.push({
+          id: crypto.randomUUID(), userId: user.id, video: safeName,
+          title: meta.title, description: meta.description,
+          keywords: meta.keywords, hashtags: meta.hashtags,
+          platforms: chosen,
+          scheduledAt: now.toISOString() + " (abhi post)",
+          scheduledAtEpoch: now.getTime(),
+          status: overallStatus(results), results,
+          createdAt: now.toISOString(), postedAt: now.toISOString(),
+        });
+        saveJobs(jobs);
+        touchUser(user.id);
         sendJson(res, 200, { ok: true, scheduled: false, video: safeName, meta, results });
       } catch (e) {
         sendJson(res, 400, { ok: false, error: String(e.message || e) });
