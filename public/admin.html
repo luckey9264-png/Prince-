@@ -30,6 +30,9 @@
 <main>
   <h1>👑 Admin Dashboard</h1>
   <p class="sub">Kitne log PostSab use kar rahe hain, aur kon kon. <a href="/dashboard">← Mera dashboard</a></p>
+  <div class="row" id="ownerBox">👑 Malik (Super Admin): <b id="ownerEmail">load ho raha hai...</b><br>
+  <span class="note">Malikana pehchan Gmail se hai — hosting (Render) par ADMIN_EMAIL me jo Gmail dala hai,
+  usi Gmail se signup/login karne wala hi website ka malik (super-admin) hai.</span></div>
   <h2>👑 Admin banao / hatao</h2>
   <div class="row">
     Dusre ko admin banana hai to uska email likho — lekin pehle uska PostSab par
@@ -109,6 +112,12 @@ async function load() {
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "Load nahi hua");
     me = data.me || null;
+    const ownerEl = document.getElementById("ownerEmail");
+    if (data.owner && data.owner.emailSet) {
+      ownerEl.textContent = data.owner.maskedEmail || "set hai";
+    } else {
+      ownerEl.innerHTML = '<span class="err">ADMIN_EMAIL set nahi hai — Render par apna Gmail dalo, wahi malik banege</span>';
+    }
     const t = data.totals;
     box.innerHTML = `
       <div class="stats">

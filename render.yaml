@@ -10,4 +10,14 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Malikana pehchan = Prince ka Gmail.
+      # Deploy ke samay Render khud poochhega — wahan apna Gmail dalo.
+      # Jis user ka email is Gmail se match karega, wahi website ka
+      # super-admin (malik) hoga. Asli Gmail code/repo me kabhi mat likho.
+      - key: ADMIN_EMAIL
+        sync: false
+      # Login session ki suraksha ke liye Render khud lambi random value
+      # bana dega — Prince ko kuch dalna nahi hai.
+      - key: SESSION_SECRET
+        generateValue: true
       # PORT Render khud deta hai, server process.env.PORT use karta hai.

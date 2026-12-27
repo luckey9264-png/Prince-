@@ -87,8 +87,9 @@ Website phone par khule aur schedule chale, iske liye use Render hosting par liv
 1. [render.com](https://render.com) par jao aur **Sign up with GitHub** se account banao (wahi GitHub account jisme ye repo hai).
 2. Dashboard me **New** dabao, phir **Blueprint** chuno. (Ya **Web Service** bhi chalega — tab runtime Node, build command `npm install`, start command `npm start`, plan Free rakho.)
 3. Repo list me **`Prince-`** repo chuno aur **Connect** karo.
-4. Service ka naam **postsab** aur plan **Free** dikhega — **Deploy** / **Apply** dabao.
-5. Kuch minute me website live ho jayegi aur ek URL milega, kuch aisa: `https://postsab-xxxx.onrender.com` — yahi link phone ke browser me khulega.
+4. Service ka naam **postsab** aur plan **Free** dikhega. Deploy ke samay Render **`ADMIN_EMAIL`** poochhega — wahan **apna Gmail** dalo. Yahi Gmail website ka malik (super-admin) hoga, isliye wahi Gmail dalna jo hamesha tumhare paas rahe. (`SESSION_SECRET` Render khud bana dega, kuch dalna nahi hai.)
+5. **Deploy** / **Apply** dabao. Kuch minute me website live ho jayegi aur ek URL milega, kuch aisa: `https://postsab-xxxx.onrender.com` — yahi link phone ke browser me khulega.
+6. Live website par **usi Gmail se signup** karo jo `ADMIN_EMAIL` me dala tha — tum website ke malik (super-admin) ban jaoge aur `/admin` page khulega.
 
 > **Free plan ki limit, sach pehle:** Render free par server kuch der use na ho to **so jata hai** — agli baar page khulne me 30-60 second lag sakte hain, aur sote hue server par schedule ka time aaye to post late ho sakti hai (server jaagte hi bachi hui scheduled video post ho jayegi). Free par disk bhi **temporary** hoti hai — server restart ho to upload hui videos aur scheduled list (`data/jobs.json`) mit sakti hain. Shuruaat ke liye free theek hai; jab roz ka kaam ban jaye, tab paid plan + disk lene se server hamesha jaaga rahega aur files bhi safe rahengi.
 
@@ -158,6 +159,21 @@ Dhyaan do:
 
 - Kisi ko website par **admin banana malikana haq nahi deta**. Admin sirf dekh-bhaal karta hai, aur Prince use kabhi bhi admin se hata sakta hai.
 - **GitHub aur Render ka password kisi ko mat do** — jiske paas ye password hai, wahi asal me system ka malik ban sakta hai. Admin banana hai to website ke admin page se banao, password dekar nahi.
+
+### Gmail hi malikana pehchan hai ✉️👑
+
+**Jahan Prince ka Gmail, wahan malikana haq.** Ek hi Gmail ko har jagah malik ki pehchan rakho:
+
+- **GitHub** account usi Gmail se, **Render** account usi Gmail se (ya usi GitHub se), **Google Search Console** usi Gmail se, aur **domain** jab lo to woh bhi usi Gmail wale account se.
+- Website ke andar malik wahi hai jiska email hosting par **`ADMIN_EMAIL`** me dala Gmail hai — Render par Deploy ke samay Render khud ye Gmail poochhta hai. Phir website par **usi Gmail se signup/login** karo, tum super-admin (malik) ban jaoge. Admin page par malik ka Gmail aadha chhupa dikhta hai, jaise `p***@gmail.com`.
+- Asli Gmail code ya public repo me **kabhi mat likho** — woh sirf Render ke env var (`ADMIN_EMAIL`) me rahega, taaki spam/hack ki koshish na ho.
+
+**Gmail ki suraksha hi malikana haq ki suraksha hai:**
+
+- Gmail ka **password majboot** rakho aur kisi ko mat do.
+- **2-step verification** (phone par code wala) chalu karo.
+- **Recovery number aur recovery email** jodkar rakho — password bhool jao to Gmail wapas mil jaye.
+- Sach ye hai: **Gmail kho gaya ya kisi aur ke haath lag gaya, to malikana haq bhi atak jayega** — kyunki GitHub, Render, Search Console, domain, sab usi Gmail se jude hain. Isliye Gmail ko tijori ki chaabi samjho.
 
 ## Roadmap
 

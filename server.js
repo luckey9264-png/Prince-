@@ -23,6 +23,13 @@ const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toSt
 // hardcode nahi. Baaki admin Prince /admin page se banata hai (role: "admin").
 const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 const isSuperAdmin = (user) => Boolean(user && ADMIN_EMAIL && user.email === ADMIN_EMAIL);
+// Malik ka Gmail admin page par aadha chhupa kar dikhao (jaise p***@gmail.com) —
+// pura email kahin public nahi jana chahiye.
+const maskEmail = (email) => {
+  const [name, domain] = String(email || "").split("@");
+  if (!name || !domain) return null;
+  return name.slice(0, 1) + "***@" + domain;
+};
 const isAdmin = (user) => Boolean(user && (isSuperAdmin(user) || user.role === "admin"));
 fs.mkdirSync(UPLOADS, { recursive: true });
 fs.mkdirSync(DATA, { recursive: true });
@@ -367,6 +374,8 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       ok: true,
       me: { id: user.id, email: user.email, isSuperAdmin: isSuperAdmin(user) },
+      // Malikana pehchan: ADMIN_EMAIL wala Gmail hi website ka malik hai.
+      owner: { emailSet: Boolean(ADMIN_EMAIL), maskedEmail: maskEmail(ADMIN_EMAIL) },
       totals: {
         users: users.length,
         newToday: users.filter((u) => isTodayIST(u.createdAt)).length,
