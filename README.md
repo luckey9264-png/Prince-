@@ -18,6 +18,18 @@ Video choose karo, title/description/keywords/hashtags likho, platform tick karo
 
 **Title, description, keywords aur hashtags Prince khud apne paas se dalega — system khud kuch nahi banayega.** Keywords comma se alag likho (YouTube tags banenge), hashtags `#` ke saath ya bina, dono chalega.
 
+## Video schedule kaise kare 🗓️
+
+Ek jagah se saare platform par video schedule kar sakte ho:
+
+1. Video, title, description, keywords, hashtags daalo aur platform tick karo.
+2. **"Kab post karna hai?"** me **Schedule karo** chuno.
+3. Date aur time choose karo — **time India ke time (IST) ke hisaab se hoga**, chahe server kahin bhi hosted ho.
+4. **Schedule Karo** dabao. Video save ho jayegi aur page ke neeche **"Meri Scheduled Videos"** list me dikhegi — title, date/time, platform aur status ke saath.
+5. Time aate hi video chune hue saare platform par apne aap post ho jayegi aur status badal jayega. Galti ho jaye to list me **Cancel karo** dabakar scheduled video hata sakte ho.
+
+> **Zaroori note:** schedule tabhi chalega jab website ka server chalu/hosted rahe. Server band ho to us time post nahi hogi — server dobara chalte hi bachi hui scheduled video turant post ho jayegi. Isliye website ko hosting par daalna zaroori hai, taaki server hamesha chalu rahe.
+
 ## Platform connect karne ke steps
 
 `.env.example` ko copy karke `.env` banao aur keys wahan daalo. **`.env` kabhi GitHub par push mat karo.**
@@ -52,6 +64,7 @@ public/index.html  — phone-friendly page
 adapters/          — har platform ka alag module
   youtube.js  instagram.js  facebook.js  threads.js
 uploads/           — upload hui videos yahan aati hain
+data/jobs.json     — scheduled videos ki list (GitHub par nahi jati)
 .env.example       — keys ke naam (asli keys .env me)
 ```
 
@@ -61,7 +74,7 @@ uploads/           — upload hui videos yahan aati hain
 - [ ] YouTube connect karke Shorts upload
 - [ ] Instagram + Facebook connect
 - [ ] Threads connect
-- [ ] Schedule wala option (roz subah 8 / shaam 7)
+- [x] Schedule wala option — ek jagah se saare platform par date/time set karke post
 - [ ] Upload history aur views ek jagah
 
 Build the system. Keep the soul. — AiQbit
