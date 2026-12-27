@@ -240,4 +240,5 @@ const server = http.createServer(async (req, res) => {
   res.end("Nahi mila");
 });
 
-server.listen(PORT, () => console.log("OnePost chal raha hai: http://localhost:" + PORT));
+// 0.0.0.0 par listen — Render jaise hosting ke liye zaroori hai.
+server.listen(PORT, "0.0.0.0", () => console.log("OnePost chal raha hai: http://localhost:" + PORT));

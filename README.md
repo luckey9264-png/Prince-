@@ -30,6 +30,20 @@ Ek jagah se saare platform par video schedule kar sakte ho:
 
 > **Zaroori note:** schedule tabhi chalega jab website ka server chalu/hosted rahe. Server band ho to us time post nahi hogi — server dobara chalte hi bachi hui scheduled video turant post ho jayegi. Isliye website ko hosting par daalna zaroori hai, taaki server hamesha chalu rahe.
 
+## Render par live karna 🚀
+
+Website phone par khule aur schedule chale, iske liye use Render hosting par live karo. Code ready hai — repo me `render.yaml` file hai, Render use apne aap padh lega.
+
+1. [render.com](https://render.com) par jao aur **Sign up with GitHub** se account banao (wahi GitHub account jisme ye repo hai).
+2. Dashboard me **New** dabao, phir **Blueprint** chuno. (Ya **Web Service** bhi chalega — tab runtime Node, build command `npm install`, start command `npm start`, plan Free rakho.)
+3. Repo list me **`Prince-`** repo chuno aur **Connect** karo.
+4. Service ka naam **onepost** aur plan **Free** dikhega — **Deploy** / **Apply** dabao.
+5. Kuch minute me website live ho jayegi aur ek URL milega, kuch aisa: `https://onepost-xxxx.onrender.com` — yahi link phone ke browser me khulega.
+
+> **Free plan ki limit, sach pehle:** Render free par server kuch der use na ho to **so jata hai** — agli baar page khulne me 30-60 second lag sakte hain, aur sote hue server par schedule ka time aaye to post late ho sakti hai (server jaagte hi bachi hui scheduled video post ho jayegi). Free par disk bhi **temporary** hoti hai — server restart ho to upload hui videos aur scheduled list (`data/jobs.json`) mit sakti hain. Shuruaat ke liye free theek hai; jab roz ka kaam ban jaye, tab paid plan + disk lene se server hamesha jaaga rahega aur files bhi safe rahengi.
+
+Live URL milte hi use code me placeholder domain `https://onepost.example.com` ki jagah daal do (neeche Google wale section me bataya hai), phir Google Search Console me sitemap submit karo.
+
 ## Google par public karna (search me dikhana) 🔍
 
 Website Google search me dikhe, iske liye SEO ki tayyari code me ho gayi hai — page ka title/description, `robots.txt` aur `sitemap.xml` ready hain. Lekin **sach ye hai: website pehle hosting par live hogi (public URL milega), tabhi Google use index karega. Google par aana guarantee nahi hai** — sahi steps follow karne se kuch din me index ho jata hai.

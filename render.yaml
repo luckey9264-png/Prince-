@@ -1,0 +1,13 @@
+# OnePost — Render hosting blueprint
+# Render dashboard me: New > Blueprint > repo Prince- chuno, ye file apne aap padh li jayegi.
+services:
+  - type: web
+    name: onepost
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # PORT Render khud deta hai, server process.env.PORT use karta hai.
